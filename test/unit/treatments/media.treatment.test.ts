@@ -100,6 +100,8 @@ describe('MediaTreatment', () => {
       // Correct video resolution for width greater than videoEl
       expect(ret.videoDependencies).toEqual(['https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3d/Gout.webm/Gout.webm.180p.vp9.webm'])
       expect(ret.imageDependencies).toEqual(['https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/Gout.webm/300px--Gout.webm.jpg'])
+      // resource attribute is kept, TimedMediaHandler player dialog needs it to get the file title
+      expect(htmlDoc.querySelector('video').getAttribute('resource')).toEqual('./File:Gout.webm')
 
       htmlStr = `<video poster="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3d/Gout.webm/300px--Gout.webm.jpg" controls="" preload="none" height="169" width="800" resource="./File:Gout.webm">
     <source src="//upload.wikimedia.org/wikipedia/commons/3/3d/Gout.webm" type="video/webm; codecs=&quot;vp9, vorbis&quot;" data-file-width="700" data-file-height="1080" data-title="Original WebM file, 1,920 × 1,080 (735 kbps)" data-shorttitle="WebM source">
