@@ -127,7 +127,7 @@ const matchingRules: MatchingRule[] = [
   {
     name: 'ActionParse API - JSON 503 HTML error',
     errorCodes: null,
-    urlContains: ['api.php?action=parse&format=json'],
+    urlContains: ['api.php?action=parse&format=json', 'api.php?action=query&list=categorymembers'],
     httpReturnCodes: [{ min: 503, max: 503 }],
     contentTypes: ['text/html'],
     responseIsEmpty: false,

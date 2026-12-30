@@ -75,6 +75,31 @@ describe('ErrorRenderer', () => {
       expect(matchingRule.detailsMessageKey).toBe('ACTION_PARSE_TRUNCATED_RESPONSE')
       expect(matchingRule.isHardFailure).toBe(true)
     })
+    it('should handle HTML 503 error on category members', async () => {
+      const matchingRule = findFirstMatchingRule({
+        urlCalled:
+          'https://en.wikipedia.org/w/api.php?action=query&list=categorymembers&cmtype=subcat%7Cpage%7Cfile&cmprop=title%7Csortkeyprefix%7Ctype&cmsort=sortkey&cmlimit=max&format=json&formatversion=2&cmtitle=Category%3AFoo&cmcontinue=&maxlag=5',
+        errorCode: 'ERR_BAD_RESPONSE',
+        httpReturnCode: 503,
+        responseContentType: 'text/html',
+        responseData:
+          '<h1>Service Temporarily Unavailable</h1>\n<p>Our servers are currently under maintenance or experiencing a technical problem. Please <a href="" title="Reload this page">try again</a> in a few&nbsp;minutes.</p>',
+      })
+      expect(matchingRule).not.toBeNull()
+      expect(matchingRule.name).toBe('ActionParse API - JSON 503 HTML error')
+      expect(matchingRule.detailsMessageKey).toBe('ACTION_PARSE_HTML_503_ERROR')
+      expect(matchingRule.isHardFailure).toBe(true)
+    })
+    it('should not handle unknown 503 error on category members', async () => {
+      const matchingRule = findFirstMatchingRule({
+        urlCalled: 'https://en.wikipedia.org/w/api.php?action=query&list=categorymembers&cmtitle=Category%3AFoo',
+        errorCode: 'ERR_BAD_RESPONSE',
+        httpReturnCode: 503,
+        responseContentType: 'text/html',
+        responseData: '<h1>Service Unavailable</h1>',
+      })
+      expect(matchingRule).toBeNull()
+    })
   })
   describe('renderDownloadError', () => {
     beforeAll(async () => {
