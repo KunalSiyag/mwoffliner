@@ -382,6 +382,13 @@ export abstract class Renderer {
       return { imageDependencies }
     }
 
+    /* Remove <picture> sources: browsers prefer them over the <img>, but they still point to the online wiki */
+    if (img.parentNode.tagName === 'PICTURE') {
+      for (const source of Array.from(img.parentNode.querySelectorAll('source'))) {
+        DOMUtils.deleteNode(source)
+      }
+    }
+
     /* Preserve inline data: URL images (e.g. from mw.svg) as-is */
     const imgSrc = img.getAttribute('src')
     if (imgSrc.startsWith('data:')) {

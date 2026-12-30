@@ -373,6 +373,36 @@ describe('MediaTreatment', () => {
       expect(ret.imageDependencies).toHaveLength(0)
     })
 
+    const pictureHtml =
+      '<picture><source srcset="https://gbf.wiki/images/thumb/3/39/Leader.png/200px-Leader.png.webp, https://gbf.wiki/images/thumb/3/39/Leader.png/400px-Leader.png.webp 2x">' +
+      '<img src="https://gbf.wiki/images/thumb/3/39/Leader.png/200px-Leader.png" width="200" height="294"></picture>'
+
+    test('treatMedias format="" removes sources of <picture> but not of <video> and <audio>', async () => {
+      const { dump } = await setupScrapeClasses({ format: '' }) // en wikipedia
+      const doc = domino.createDocument(
+        `${pictureHtml}<video width="120"><source src="https://gbf.wiki/images/a/a1/Trailer.webm"></video><audio><source src="https://gbf.wiki/images/b/b2/Theme.ogg"></audio>`,
+      )
+
+      const ret = await testableRenderer.testTreatMedias(doc, dump, 'Main_Character')
+
+      expect(ret.doc.querySelector('picture > source')).toBeUndefined()
+      expect(ret.doc.querySelector('picture > img').getAttribute('src')).toMatch(/^\.\/_assets_\/.*Leader\.png$/)
+      expect(ret.imageDependencies).toEqual(['https://gbf.wiki/images/thumb/3/39/Leader.png/200px-Leader.png'])
+      expect(ret.doc.querySelector('video > source').getAttribute('src')).toMatch(/^\.\/_assets_\/.*Trailer\.webm$/)
+      expect(ret.doc.querySelector('audio > source').getAttribute('src')).toMatch(/^\.\/_assets_\/.*Theme\.ogg$/)
+    })
+
+    test('treatMedias format="nopic" removes sources of <picture>', async () => {
+      const { dump } = await setupScrapeClasses({ format: 'nopic' }) // en wikipedia
+      const doc = domino.createDocument(pictureHtml)
+
+      const ret = await testableRenderer.testTreatMedias(doc, dump, 'Main_Character')
+
+      expect(ret.doc.querySelector('picture > source')).toBeUndefined()
+      expect(ret.doc.querySelector('picture > img').getAttribute('src')).toMatch(/^data:image\/svg\+xml/)
+      expect(ret.imageDependencies).toHaveLength(0)
+    })
+
     test('data: URL images are preserved as-is', async () => {
       const { dump } = await setupScrapeClasses({ format: '' })
       const dataUrl = 'data:image/svg+xml;base64,PHN2ZyBoZWlnaHQ9IjMwIiB3aWR0aD0iMzAiPjwvc3ZnPg=='
