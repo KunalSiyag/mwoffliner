@@ -90,6 +90,35 @@ describe('Download CSS or JS Module', () => {
     expect(urlHelper.deserializeUrl(redisValue.url)).toBe('https://minecraft.wiki/images/Grid_layout_Arrow_%28small%29.png?a4894')
   })
 
+  test.each(['"', "'"])('rewrite CSS with parentheses in image URL quoted with %s', async (quote) => {
+    const rewrittenCSS = await processStylesheetContent(
+      'https://fr.wiktionary.org/w/load.php?lang=fr&modules=ext.gadget.StyleWiktionnaire&only=styles&skin=vector-2022',
+      '',
+      `.titreetym { background-image: url(${quote}https://upload.wikimedia.org/wikipedia/commons/a/a4/Codex_icon_history_color-base_(v2.6).svg${quote}) }`,
+      '' as ZimPath,
+    )
+    expect(rewrittenCSS).toContain(
+      `.titreetym { background-image: url(${quote}../_assets_/0c70a452f799bfe840676ee341124611/Codex_icon_history_color-base_%28v2.6%29.svg${quote}) }`,
+    )
+    expect(await RedisStore.filesStore.keys()).toStrictEqual(['_assets_/0c70a452f799bfe840676ee341124611/Codex_icon_history_color-base_(v2.6).svg'])
+    const redisValue = await RedisStore.filesStore.get('_assets_/0c70a452f799bfe840676ee341124611/Codex_icon_history_color-base_(v2.6).svg')
+    expect(urlHelper.deserializeUrl(redisValue.url)).toBe('https://upload.wikimedia.org/wikipedia/commons/a/a4/Codex_icon_history_color-base_(v2.6).svg')
+  })
+
+  test('rewrite CSS with unquoted image and data image with escaped quotes', async () => {
+    const dataImage = 'url("data:image/svg+xml;utf8,<svg xmlns=\\"http://www.w3.org/2000/svg\\"><path transform=\\"translate(1 2)\\" d=\\"M0 0h9v9z\\"/></svg>")'
+    const rewrittenCSS = await processStylesheetContent(
+      'https://en.wikipedia.org/w/load.php?lang=en&modules=skins.vector.styles&only=styles&skin=vector',
+      '',
+      `.search { background-image: ${dataImage}; } .external { background-image: url(/w/skins/Vector/images/link-external.svg?fb64d); }`,
+      '' as ZimPath,
+    )
+    expect(rewrittenCSS).toContain(
+      `.search { background-image: ${dataImage}; } .external { background-image: url(../_assets_/4f8a32b36e931d6429c45bf69b05b50d/link-external.svg); }`,
+    )
+    expect(await RedisStore.filesStore.keys()).toStrictEqual(['_assets_/4f8a32b36e931d6429c45bf69b05b50d/link-external.svg'])
+  })
+
   test('resolve single @import statement', async () => {
     const downloadSpy = jest.spyOn(Downloader, 'downloadContent').mockImplementation(async (url: string) => {
       if (url === 'https://example.wiki/customizations/custom.css') {

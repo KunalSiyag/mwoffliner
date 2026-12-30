@@ -17,7 +17,7 @@ export async function processStylesheetContent(cssUrl: string, linkMedia: string
   // to compute relative path to assets
 
   const importRegexp = /@import\s+(?:url\(\s*(['"]?)(.*?)\1\s*\)|(['"])(.*?)\3)\s*([^;]*);/gi
-  const cssUrlRegexp = new RegExp('url\\([\'"]{0,1}(.*?)[\'"]{0,1}\\)', 'gi')
+  const cssUrlRegexp = /url\(\s*(['"]?)(.*?)\1\s*\)/gi
 
   type CssPart = { type: 'css'; text: string }
   type ImportPart = { type: 'import'; url: string; conditions: string }
@@ -48,7 +48,7 @@ export async function processStylesheetContent(cssUrl: string, linkMedia: string
     let match: any
 
     while ((match = cssUrlRegexp.exec(sourceCss))) {
-      const url = match[1]
+      const url = match[2]
 
       /* Avoid 'data', so no URL dependency */
       if (url && !url.match('^data')) {
